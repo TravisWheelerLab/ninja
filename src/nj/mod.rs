@@ -85,10 +85,12 @@ pub const REFERENCE_CLUSTERS: usize = 30;
 /// ```
 /// use ninja::NjParams;
 ///
-/// let params = NjParams { cluster_count: 10, ..NjParams::default() };
+/// let mut params = NjParams::default();
+/// params.cluster_count = 10;
 /// assert_eq!(params.cluster_count, 10);
 /// assert_eq!(params.candidate_iters, 50);
 /// ```
+#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq)]
 pub struct NjParams {
     /// Number of row-sum clusters (heaps are kept per cluster pair); 0 lets
@@ -138,7 +140,8 @@ impl NjParams {
     ///
     /// assert_eq!(NjParams::default().effective_rebuild_ratio(), 0.25);
     ///
-    /// let params = NjParams { rebuild_step_ratio: Some(0.4), ..NjParams::default() };
+    /// let mut params = NjParams::default();
+    /// params.rebuild_step_ratio = Some(0.4);
     /// assert_eq!(params.effective_rebuild_ratio(), 0.4);
     /// ```
     pub fn effective_rebuild_ratio(&self) -> f32 {
@@ -188,6 +191,7 @@ impl NjParams {
 /// assert_eq!(stats.rebuilds, 0);
 /// assert_eq!(stats.candidates_added, 0);
 /// ```
+#[non_exhaustive]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct NjStats {
     /// Pairs moved from heaps to the candidate list.

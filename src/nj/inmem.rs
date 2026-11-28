@@ -34,7 +34,8 @@ pub const DEFAULT_CLUSTERS: usize = 30;
 /// matrix.set(1, 2, DistanceMatrix::quantize(0.3));
 /// let names: Vec<String> = ["a", "b", "c"].iter().map(|s| s.to_string()).collect();
 ///
-/// let params = NjParams { verbose: 0, ..NjParams::default() };
+/// let mut params = NjParams::default();
+/// params.verbose = 0;
 /// let (tree, stats) = nj::inmem::build(&names, matrix, &params).unwrap();
 /// assert_eq!(tree.num_leaves(), 3);
 /// assert_eq!(stats.rebuilds, 1);

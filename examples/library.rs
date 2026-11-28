@@ -19,7 +19,8 @@ fn main() {
     println!("d(0, 1) = {:.6}", calc.calc(0, 1));
 
     let matrix = DistanceMatrix::from_calculator(&calc);
-    let params = NjParams { verbose: 0, ..NjParams::default() };
+    let mut params = NjParams::default();
+    params.verbose = 0;
     let (tree, stats) = nj::inmem::build(&aln.names, matrix, &params).expect("neighbor joining");
 
     let longest = tree

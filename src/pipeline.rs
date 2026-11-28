@@ -36,6 +36,7 @@ pub enum OutputKind {
 }
 
 /// Everything needed for one run. Mirrors the command-line flags.
+#[non_exhaustive]
 #[derive(Debug, Clone)]
 pub struct Options {
     /// Input path; `None` reads standard input.

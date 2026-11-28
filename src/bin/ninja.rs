@@ -196,29 +196,27 @@ fn main() -> ExitCode {
         Some(gb) => (gb * (1u64 << 30) as f64) as u64,
         None => physical_memory().map(|b| b / 4 * 3).unwrap_or(2 << 30),
     };
-    let opts = Options {
-        input,
-        input_kind: cli.in_type,
-        output_kind: cli.out_type,
-        alphabet: cli.alph_type,
-        correction: cli.corr_type,
-        matrix: cli.matrix,
-        method: cli.method,
-        nj: NjParams {
-            cluster_count: cli.clust_size,
-            rebuild_step_ratio: cli.rebuild_step_ratio,
-            verbose,
-            reference_order: cli.reference_order,
-            ..NjParams::default()
-        },
-        threads: cli.threads,
-        tmp_dir: cli.tmp_dir,
-        memory_bytes,
-        cluster_cutoff: cli.cluster_cutoff,
-        collapse_identical: !cli.no_collapse_identical,
-        approx_protein: cli.approx_protein,
-        duplicate_names: cli.duplicate_names,
-    };
+    let mut nj = NjParams::default();
+    nj.cluster_count = cli.clust_size;
+    nj.rebuild_step_ratio = cli.rebuild_step_ratio;
+    nj.verbose = verbose;
+    nj.reference_order = cli.reference_order;
+    let mut opts = Options::default();
+    opts.input = input;
+    opts.input_kind = cli.in_type;
+    opts.output_kind = cli.out_type;
+    opts.alphabet = cli.alph_type;
+    opts.correction = cli.corr_type;
+    opts.matrix = cli.matrix;
+    opts.method = cli.method;
+    opts.nj = nj;
+    opts.threads = cli.threads;
+    opts.tmp_dir = cli.tmp_dir;
+    opts.memory_bytes = memory_bytes;
+    opts.cluster_cutoff = cli.cluster_cutoff;
+    opts.collapse_identical = !cli.no_collapse_identical;
+    opts.approx_protein = cli.approx_protein;
+    opts.duplicate_names = cli.duplicate_names;
 
     let result = match &cli.output {
         Some(path) => match File::create(path) {

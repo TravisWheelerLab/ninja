@@ -189,9 +189,9 @@ byte in it with one shuffle (`pshufb` on x86, `tbl` on NEON), with a
 separate table for equal classes and the bytes summed into 64-bit lanes.
 The kernel comes from an earlier C++ port of NINJA. On a machine with AVX2
 it is no faster than the gather; on one without, which includes Apple
-Silicon, it is the fast path, about 1.5 times the portable loop's speed on
-128-bit vectors (60 s against 91 s for the matrix above, measured on x86
-with SSSE3 as the stand-in for NEON). The merged classes change about one in a
+Silicon, it is the fast path: on an M2 Pro the matrix above takes 50 s on
+one core against 77 s for the portable loop, and 7.6 s against 11.3 s on
+eight, with results byte-identical to x86's. The merged classes change about one in a
 hundred splits: on 20,000 simulated proteins the exact tree missed 4,245
 of the true tree's 19,998 splits and the class tree 4,443, where switching
 from BLOSUM45 to BLOSUM62 moved 458.

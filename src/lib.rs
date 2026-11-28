@@ -23,7 +23,8 @@
 //!
 //! ```no_run
 //! use ninja::{Options, run};
-//! let opts = Options { input: Some("aln.fa".into()), ..Options::default() };
+//! let mut opts = Options::default();
+//! opts.input = Some("aln.fa".into());
 //! let mut newick = Vec::new();
 //! let summary = run(&opts, &mut newick).unwrap();
 //! print!("{}", String::from_utf8(newick).unwrap());
