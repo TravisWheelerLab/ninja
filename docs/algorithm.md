@@ -160,11 +160,41 @@ Kimura two-parameter (the default), or none; a pair whose correction is
 undefined (saturated) gets the cap of 3 (1 with no correction).
 
 Protein distances follow FastTree: the mean over comparable sites of a
-dissimilarity derived from a substitution matrix (BLOSUM62 by default;
+dissimilarity derived from a substitution matrix (BLOSUM45 by default;
 `--matrix` selects BLOSUM45 or a file in NCBI format), then the
 scoredist-like correction `-1.3 ln(1 - d)` for `d < 0.91` and the cap of 3
 otherwise. Sites where either residue is not one of the twenty standard
 amino acids are skipped.
+
+Each residue is one byte, an index into a 21-by-21 table whose last row and
+column are zero, and a pair's dissimilarities are summed in eight
+single-precision lanes, lane `k` taking the sites congruent to `k` modulo
+8, then the lanes in order and the last sites one by one. Where the machine
+has AVX2 the lanes are gathered eight sites at a time (`vpgatherdps`), which
+halves the time of a site-order loop at 20,000 sequences (46 s against 88 s
+on one core for the matrix); elsewhere, which includes Apple Silicon, a
+portable loop adds in the same order at about the old speed, so the result
+does not depend on the machine. The order differs from
+the reference's site-order sum, so a matrix can differ from the reference's
+in the sixth decimal and a branch length by about 1e-5. A sixteen-lane
+AVX-512 gather was measured and was slower.
+
+`--approx_protein` sums over sixteen residue classes instead: glutamine,
+glutamate and lysine share a class, as do isoleucine, methionine and
+valine, so that a class fits four bits; a class pair's score is the mean of
+its residue pairs' dissimilarities weighted by background composition,
+quantized to a byte; and a pair of classes becomes an index below 128 whose
+high bits select one of eight 16-byte tables and whose low bits select a
+byte in it with one shuffle (`pshufb` on x86, `tbl` on NEON), with a
+separate table for equal classes and the bytes summed into 64-bit lanes.
+The kernel comes from an earlier C++ port of NINJA. On a machine with AVX2
+it is no faster than the gather; on one without, which includes Apple
+Silicon, it is the fast path, about 1.5 times the portable loop's speed on
+128-bit vectors (60 s against 91 s for the matrix above, measured on x86
+with SSSE3 as the stand-in for NEON). The merged classes change about one in a
+hundred splits: on 20,000 simulated proteins the exact tree missed 4,245
+of the true tree's 19,998 splits and the class tree 4,443, where switching
+from BLOSUM45 to BLOSUM62 moved 458.
 
 The dissimilarity of residues `a` and `b` is `2^(-s(a,b)·bits) / sqrt(r_a r_b)`,
 where `s` is the log-odds score, `bits` its unit (1/2 for BLOSUM62, 1/3 for

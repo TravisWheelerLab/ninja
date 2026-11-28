@@ -79,10 +79,16 @@ struct Cli {
     #[arg(long = "corr_type", value_parser = parse_correction, value_name = "n|j|k|s|m")]
     corr_type: Option<Correction>,
 
-    /// Substitution matrix for protein distances: BLOSUM62, BLOSUM45, or a
+    /// Substitution matrix for protein distances: BLOSUM45, BLOSUM62, or a
     /// file in the NCBI format used by BLAST. Ignored for DNA.
-    #[arg(long = "matrix", default_value = "BLOSUM62", value_name = "NAME|FILENAME")]
+    #[arg(long = "matrix", default_value = "BLOSUM45", value_name = "NAME|FILENAME")]
     matrix: String,
+
+    /// Sum protein scores over sixteen residue classes with byte shuffles
+    /// instead of the exact table. Faster on machines without AVX2, such as
+    /// Apple Silicon; no faster with it. Moves about one in a hundred splits.
+    #[arg(long = "approx_protein")]
+    approx_protein: bool,
 
     /// Worker threads for distance computation (0 = all cores).
     #[arg(short = 'T', long = "threads", default_value_t = 0)]
@@ -210,6 +216,7 @@ fn main() -> ExitCode {
         memory_bytes,
         cluster_cutoff: cli.cluster_cutoff,
         collapse_identical: !cli.no_collapse_identical,
+        approx_protein: cli.approx_protein,
         duplicate_names: cli.duplicate_names,
     };
 

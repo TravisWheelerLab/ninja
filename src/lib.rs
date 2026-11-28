@@ -42,7 +42,9 @@
 //! eprintln!("{} candidates examined", stats.candidates_added);
 //! ```
 
-// The one `unsafe` block is a cache prefetch hint in `distance::matrix`.
+// `unsafe` is allowed in two places: a cache prefetch hint in
+// `distance::matrix`, and the gather kernel of `distance::protein_simd`,
+// which runs only after a run-time feature check.
 #![deny(unsafe_code)]
 #![warn(missing_docs)]
 // Index-parallel loops over several arrays are the natural shape of this

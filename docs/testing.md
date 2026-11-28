@@ -35,9 +35,12 @@ in `tests/reference`:
 | `dna_hash_names.fa` | `dna_dup_names.fa` with `#FAM` appended to every name | warning for `#` in names |
 
 For each fixture the tests require the tree from the in-memory engine in
-`--reference_order` mode and the written distance matrix to be identical
-to Java's (whitespace aside), the default in-memory tree to have the same
-splits and branch lengths, and the external-memory engine's tree to agree
+`--reference_order` mode to be identical to Java's (whitespace aside), the
+DNA distance matrix to be identical and the protein matrices to agree
+within 1e-5, since protein dissimilarities are summed in a different order
+from Java's single-precision site-order loop; the default in-memory tree to
+have the same splits with branch lengths within 2e-5; and the
+external-memory engine's tree to agree
 with Java's except on branches shorter than 0.001 with lengths within
 0.0005 (that engine uses double precision where Java used single). Trees built from a Phylip matrix are
 compared the same way. The fixture with 700 taxa is also run with a memory

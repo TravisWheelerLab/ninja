@@ -23,9 +23,14 @@ mod dna;
 mod gaps;
 mod matrix;
 mod protein;
+#[cfg(target_arch = "aarch64")]
+mod protein_neon;
+#[cfg(target_arch = "x86_64")]
+mod protein_simd;
 pub mod submat;
 
 pub use matrix::DistanceMatrix;
+pub use protein::ProteinKernel;
 pub use submat::SubstitutionMatrix;
 
 use crate::alphabet::{Alphabet, Correction};
@@ -78,7 +83,7 @@ impl DistanceCalculator {
     /// assert!((calc.calc(0, 1) - 0.107_325_6).abs() < 1e-6);
     /// ```
     pub fn new(aln: &Alignment, correction: Option<Correction>) -> Result<Self> {
-        Self::with_matrix(aln, correction, &SubstitutionMatrix::blosum62())
+        Self::with_matrix(aln, correction, &SubstitutionMatrix::blosum45())
     }
 
     /// Like [`new`](Self::new) with a chosen substitution matrix for
@@ -99,6 +104,34 @@ impl DistanceCalculator {
         correction: Option<Correction>,
         matrix: &SubstitutionMatrix,
     ) -> Result<Self> {
+        Self::with_kernel(aln, correction, matrix, ProteinKernel::Exact)
+    }
+
+    /// Like [`with_matrix`](Self::with_matrix) with a chosen way of summing
+    /// protein dissimilarities (ignored for DNA): the exact table, or the
+    /// sixteen-class approximation of [`ProteinKernel::Classes16`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use ninja::distance::{DistanceCalculator, ProteinKernel, SubstitutionMatrix};
+    /// use ninja::io::fasta::parse_fasta;
+    ///
+    /// let aln = parse_fasta(b">a\nMKVLATIR\n>b\nMKVLSTVR\n>c\nMRVLATIK\n", None).unwrap();
+    /// let m = SubstitutionMatrix::blosum45();
+    /// let exact = DistanceCalculator::with_kernel(&aln, None, &m, ProteinKernel::Exact).unwrap();
+    /// let fast = DistanceCalculator::with_kernel(&aln, None, &m, ProteinKernel::Classes16).unwrap();
+    /// // the approximation is close for a longer alignment; here the two
+    /// // residues that differ fall in merged classes
+    /// assert!(exact.calc(0, 1) > 0.0 && fast.calc(0, 1) >= 0.0);
+    /// assert!((exact.calc(0, 1) - fast.calc(0, 1)).abs() < 0.3);
+    /// ```
+    pub fn with_kernel(
+        aln: &Alignment,
+        correction: Option<Correction>,
+        matrix: &SubstitutionMatrix,
+        kernel: ProteinKernel,
+    ) -> Result<Self> {
         let alphabet = aln.alphabet;
         let correction = correction.unwrap_or_else(|| Correction::default_for(alphabet));
         if !correction.applies_to(alphabet) {
@@ -110,7 +143,7 @@ impl DistanceCalculator {
         let packed = match alphabet {
             Alphabet::Dna => Packed::Dna(dna::PackedDna::new(&aln.seqs)),
             Alphabet::Amino => {
-                Packed::Amino(protein::PackedProtein::new(&aln.seqs, &matrix.dissimilarities()))
+                Packed::Amino(protein::PackedProtein::new(&aln.seqs, &matrix.dissimilarities(), kernel))
             }
         };
         Ok(DistanceCalculator { alphabet, correction, packed, n: aln.len() })

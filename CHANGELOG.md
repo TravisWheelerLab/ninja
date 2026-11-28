@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+* BLOSUM45 is the default substitution matrix again (BLOSUM62 remains a
+  choice), as in NINJA 1 and FastTree.
+* Protein distances sum the dissimilarity table in eight lanes, gathered
+  eight sites at a time with AVX2 where the machine has it, which halves
+  the distance step at 20,000 sequences (the matrix in 46 s instead of
+  88 s on one core, 3.3 s instead of 5.8 s on sixteen). A machine without
+  AVX2, which includes Apple Silicon, adds in the same order and gets the
+  same bits at about the old speed. The order differs from the reference's
+  site-order sum, so protein matrices can differ from the Java tool's in
+  the sixth decimal and branch lengths by about 1e-5; the tests allow that.
+* `--approx_protein` sums protein scores over sixteen residue classes with
+  one byte shuffle per site, the kernel of an earlier C++ port of NINJA:
+  faster on machines without AVX2, such as Apple Silicon, no faster with
+  it, and it moves about one in a hundred splits (on 20,000 simulated
+  proteins the exact tree missed 4,245 true splits and the class tree
+  4,443, where the choice between BLOSUM45 and BLOSUM62 moved 458). The
+  library gains `Options::approx_protein`, `ProteinKernel` and
+  `DistanceCalculator::with_kernel`; the new option field is why this is
+  3.0.0.
 * Each release carries prebuilt downloads for Linux (glibc 2.17 or newer,
   x86-64 and ARM), macOS (Intel, Apple Silicon and a universal build) and
   Windows, with a table of them and the macOS quarantine fix in the release

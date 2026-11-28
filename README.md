@@ -96,7 +96,7 @@ override these. `--corr_type m` selects Mothur's "onegap" distance,
 either alphabet; a run of columns gapped in only one sequence counts as one
 opening, terminal gaps included. `ninja --help` lists every option.
 
-Protein distances start from a substitution matrix, BLOSUM62 by default.
+Protein distances start from a substitution matrix, BLOSUM45 by default.
 `--matrix BLOSUM45` selects the other built-in matrix, and `--matrix FILENAME`
 reads any matrix in the NCBI format that BLAST and EMBOSS use: `#` comment
 lines, a header row of residue letters, then one row of integer scores per

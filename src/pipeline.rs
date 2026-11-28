@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use crate::alphabet::{Alphabet, Correction};
 use crate::cluster;
-use crate::distance::{DistanceCalculator, DistanceMatrix, SubstitutionMatrix};
+use crate::distance::{DistanceCalculator, DistanceMatrix, ProteinKernel, SubstitutionMatrix};
 use crate::error::{Error, Result};
 use crate::io::{fasta, phylip, resolve_duplicates, DuplicateNames, Renamed};
 use crate::nj::extmem::{DiskMatrix, MemoryPlan};
@@ -69,9 +69,14 @@ pub struct Options {
     /// What to do when two input records share a name.
     pub duplicate_names: DuplicateNames,
     /// Substitution matrix for protein distances: a built-in name
-    /// (`BLOSUM62`, `BLOSUM45`) or the path of a file in NCBI format.
+    /// (`BLOSUM45`, `BLOSUM62`) or the path of a file in NCBI format.
     /// Ignored for DNA.
     pub matrix: String,
+    /// Sum protein scores over sixteen residue classes with byte shuffles
+    /// instead of the exact table: faster on machines without AVX2, such as
+    /// Apple Silicon, no faster with it, and it moves about one in a
+    /// hundred splits.
+    pub approx_protein: bool,
 }
 
 impl Default for Options {
@@ -90,7 +95,8 @@ impl Default for Options {
             cluster_cutoff: 0.03,
             collapse_identical: true,
             duplicate_names: DuplicateNames::Rename,
-            matrix: "BLOSUM62".to_string(),
+            matrix: "BLOSUM45".to_string(),
+            approx_protein: false,
         }
     }
 }
@@ -175,7 +181,9 @@ pub fn run(opts: &Options, out: &mut dyn Write) -> Result<RunOutput> {
                             m.bits()
                         );
                     }
-                    DistanceCalculator::with_matrix(&aln, opts.correction, &m)?
+                    let kernel =
+                        if opts.approx_protein { ProteinKernel::Classes16 } else { ProteinKernel::Exact };
+                    DistanceCalculator::with_kernel(&aln, opts.correction, &m, kernel)?
                 }
                 Alphabet::Dna => DistanceCalculator::new(&aln, opts.correction)?,
             };
