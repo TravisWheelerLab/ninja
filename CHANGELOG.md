@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 3.0.0 (2026-11-28)
+
+The major version is for the library: `Options`, `NjParams` and `NjStats`
+are now `#[non_exhaustive]`, so a user builds them from `default()` and
+sets fields, and `Options` has a new field. For the command line the
+changes are a new default matrix, a faster protein distance step, an
+approximate protein option, and prebuilt executables.
 
 * BLOSUM45 is the default substitution matrix again (BLOSUM62 remains a
   choice), as in NINJA 1 and FastTree.
@@ -16,14 +22,11 @@
   one byte shuffle per site, the kernel of an earlier C++ port of NINJA:
   faster on machines without AVX2 (on an M2 Pro the 20,000-sequence
   matrix takes 50 s on one core instead of 77 s), no faster with it, and
-  it moves about one in a hundred splits (on 20,000 simulated
-  proteins the exact tree missed 4,245 true splits and the class tree
-  4,443, where the choice between BLOSUM45 and BLOSUM62 moved 458). The
-  library gains `Options::approx_protein`, `ProteinKernel` and
-  `DistanceCalculator::with_kernel`; the new option field is why this is
-  3.0.0, and `Options`, `NjParams` and `NjStats` are now `#[non_exhaustive]`,
-  so a library user builds them from `default()` and sets fields, and the
-  next field will not need a major version.
+  it moves about one in a hundred splits (on 20,000 simulated proteins
+  the exact tree missed 4,245 true splits and the class tree 4,443, where
+  the choice between BLOSUM45 and BLOSUM62 moved 458). The library gains
+  `Options::approx_protein`, `ProteinKernel` and
+  `DistanceCalculator::with_kernel`.
 * Each release carries prebuilt downloads for Linux (glibc 2.17 or newer,
   x86-64 and ARM), macOS (Intel, Apple Silicon and a universal build) and
   Windows, with a table of them and the macOS quarantine fix in the release
